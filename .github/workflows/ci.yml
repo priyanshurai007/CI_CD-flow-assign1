@@ -1,0 +1,42 @@
+name: CI (Python - PyTest + Coverage + MutPy)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test-mutate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'  # MutPy works best on <=3.8
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests with coverage
+        run: |
+          pytest --maxfail=1 --disable-warnings -q --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+      - name: Run mutation testing (MutPy)
+        run: |
+          python -m mutpy --target app.math_utils --unit-test tests.test_math_utils -m --report-html mutpy-report
+
+      - name: Upload MutPy report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutpy-report
+          path: mutpy-report
